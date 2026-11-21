@@ -34,7 +34,7 @@ op_deploy_release() {
 	./release.sh "$@"
 }
 
-# >>> ajans runtime 3 >>>
+# >>> ajans runtime 4 >>>
 # Written by `ajans contract sync`; edits here are overwritten. The operations
 # are declared in ajans.toml and implemented above as op_<verb>[_<target>].
 
@@ -71,7 +71,7 @@ _ajans_fn() {
 	printf '%s' "${name//./_}"
 }
 
-# Reads ajans.toml with awk. Modes: list [verb], keys.
+# Reads ajans.toml with awk. Modes: list [verb], keys, credentials <key>.
 #
 # awk and bash ship with the OS, so the listing and the check need nothing
 # a package manager can move: version 2 looked for a python3 with tomllib,
@@ -183,6 +183,21 @@ function skip(   c) {
 		P++
 	}
 }
+# A credentials list, from P: one-line strings in [ ], over as many lines as
+# it takes; INLIST carries it to the next line. Each name goes into CRED[OP].
+function names() {
+	while (1) {
+		ws()
+		if (P > length(L) || at("#")) return
+		if (at("]")) { INLIST = 0; P++; return }
+		if (at(",")) { P++; continue }
+		if (at(DQ DQ DQ) || at(SQ SQ SQ)) fail("a multi-line string; a credential is read on one line")
+		if (at(DQ)) basic()
+		else if (at(SQ)) literal()
+		else fail("a credential that is not a string")
+		CRED[OP] = CRED[OP] S "\n"
+	}
+}
 # A summary: a one-line string.
 function text() {
 	if (at(DQ DQ DQ) || at(SQ SQ SQ)) fail("a multi-line string; a summary is read on one line")
@@ -213,6 +228,12 @@ function keyval() {
 	P++
 	ws()
 	if (TABLE == "op" && KN == 1 && K[1] == "summary") SUMMARY[OP] = text()
+	else if (TABLE == "op" && KN == 1 && K[1] == "credentials") {
+		if (!at("[")) fail("credentials that are not a list")
+		P++
+		INLIST = 1
+		names()
+	}
 	else if (TABLE == "verbs" && KN == 1) VERBS[K[1]] = text()
 	else if (TABLE == "operations" || TABLE == "verbs" || (TABLE == "" && (K[1] == "operations" || K[1] == "verbs")))
 		fail("operations written as dotted keys or inline tables; each is read as its own [operations.<key>] table")
@@ -222,6 +243,7 @@ function keyval() {
 	L = $0
 	sub(/\r$/, "", L)
 	P = 1
+	if (INLIST) { names(); next }
 	if (ML != "" || DEPTH > 0) { skip(); next }
 	ws()
 	if (P > length(L) || at("#")) next
@@ -229,8 +251,9 @@ function keyval() {
 	else keyval()
 }
 END {
-	if (BAD == "" && (ML != "" || DEPTH > 0)) BAD = "ajans.toml: a value that never ends"
+	if (BAD == "" && (ML != "" || DEPTH > 0 || INLIST)) BAD = "ajans.toml: a value that never ends"
 	if (BAD != "") { printf "✗ %s\n", BAD > "/dev/stderr"; exit 65 }
+	if (mode == "credentials") { printf "%s", CRED[verb]; exit }
 	for (i = 1; i <= N; i++) {
 		key = OPS[i]
 		cut = index(key, " ")
@@ -264,6 +287,78 @@ _ajans_check() {
 	return 1
 }
 
+# Credentials an operation declares in ajans.toml (`credentials = [...]`),
+# read from the login keychain and exported for this run only, just before the
+# operation's function is called: whoever started the run - the board, a
+# session, a person - the tool it calls has them, and nothing outside this
+# process does. Not a shell profile, not the board's environment, not a .env.
+#
+#   cloudflare  CLOUDFLARE_API_TOKEN, from the item wrangler-cloudflare (account
+#               cloudflare); wrangler takes it ahead of its stored login
+#
+# A variable already set is left as it is. A missing item, a locked keychain,
+# or one that does not answer in time exports nothing, and the tool falls back
+# to its own login as before. The value is never printed, under set -x either.
+
+# The item's secret on stdout, or a failing exit: 44 when there is none, 143
+# when the keychain did not answer within the bound - a locked keychain must not
+# hold an unattended run. The read runs in a process group of its own (set -m),
+# so the watchdog stops it with everything it started: a child left holding
+# the output would keep the caller waiting. The watchdog stops its own sleep
+# when the read ends first, so no process outlives the call. The subshell's own
+# stderr is closed to the job notices bash prints when it stops one.
+_ajans_keychain() {
+	local security="${_AJANS_SECURITY:-/usr/bin/security}" seconds="${_AJANS_KEYCHAIN_SECONDS:-5}"
+	if [[ ! -x "$security" ]]; then return 1; fi
+	(
+		set -m
+		"$security" find-generic-password -s "$1" -w 2>/dev/null &
+		job=$!
+		(
+			trap 'kill "$nap" 2>/dev/null; exit 0' TERM
+			sleep "$seconds" &
+			nap=$!
+			wait "$nap"
+			kill -TERM -- "-$job" 2>/dev/null
+		) </dev/null >/dev/null 2>&1 &
+		watch=$!
+		rc=0
+		wait "$job" || rc=$?
+		kill -TERM -- "-$watch" 2>/dev/null || true
+		wait "$watch" 2>/dev/null || true
+		exit "$rc"
+	) 2>/dev/null
+}
+
+_ajans_give() {
+	local names name value rc traced
+	names="$(_ajans_toml credentials "$1")" || return 0
+	for name in $names; do
+		case "$name" in
+		cloudflare)
+			if [[ -n "${CLOUDFLARE_API_TOKEN:-}" ]]; then continue; fi
+			traced=""
+			case "$-" in *x*)
+				traced=1
+				set +x
+				;;
+			esac
+			rc=0
+			value="$(_ajans_keychain wrangler-cloudflare)" || rc=$?
+			if [[ "$rc" == 0 && -n "$value" ]]; then export CLOUDFLARE_API_TOKEN="$value"; fi
+			value=""
+			if [[ -n "$traced" ]]; then set -x; fi
+			case "$rc" in
+			0 | 1 | 44) ;;
+			143) printf '! the keychain did not answer within %ss; wrangler uses its own login\n' "${_AJANS_KEYCHAIN_SECONDS:-5}" >&2 ;;
+			*) printf '! keychain item wrangler-cloudflare not read (security exit %s); wrangler uses its own login\n' "$rc" >&2 ;;
+			esac
+			;;
+		*) printf '! %s: a credential this ajans block does not know; nothing given\n' "$name" >&2 ;;
+		esac
+	done
+}
+
 _ajans_main() {
 	case "${1:-}" in
 	'' | --list | -h | --help)
@@ -283,6 +378,7 @@ _ajans_main() {
 	if [[ $# -ge 2 ]]; then
 		fn="$(_ajans_fn "$1 $2")"
 		if declare -F "$fn" >/dev/null; then
+			_ajans_give "$1 $2"
 			shift 2
 			"$fn" "$@"
 			return
@@ -290,6 +386,7 @@ _ajans_main() {
 	fi
 	fn="$(_ajans_fn "$1")"
 	if declare -F "$fn" >/dev/null; then
+		_ajans_give "$1"
 		shift
 		"$fn" "$@"
 		return
