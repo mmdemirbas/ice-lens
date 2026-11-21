@@ -145,6 +145,11 @@ row-level deletes on a table with `deletion-vectors.enabled` are vectors in the 
 
 Prebuilt installers are available on [GitHub Releases](https://github.com/mmdemirbas/ice-lens/releases):
 
+The installers there today are 1.0.2 (2026-02-17): the desktop app for Apache Iceberg tables in
+a local folder. Paimon, Delta Lake, object stores and HDFS, the checks, the scan and maintenance
+plans, the IntelliJ tool window and the `icelens` command line described in this README are
+1.1.0, which is not released yet; [run from source](#run-from-source) to use them.
+
 | Platform | Format |
 |---|---|
 | macOS | `.dmg` |
