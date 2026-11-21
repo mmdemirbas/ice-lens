@@ -314,6 +314,12 @@ Release assets are built by GitHub Actions and uploaded to GitHub Releases.
 
 The script validates the working tree, checks the version in `build.gradle.kts`, runs a local build, creates a git tag, and pushes. The CI release workflow then builds macOS `.dmg`, Windows `.msi`, and Linux `.deb` installers.
 
+## Feedback
+
+- Something broken? [Report a problem](https://github.com/mmdemirbas/ice-lens/issues/new?template=bug_report.md).
+- An idea, or a step that was harder than it should be? [Suggest an idea](https://github.com/mmdemirbas/ice-lens/issues/new?template=feature_request.md).
+- A question, or not sure it is a bug? [Start a discussion](https://github.com/mmdemirbas/ice-lens/discussions).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for build instructions, code style, and PR process.

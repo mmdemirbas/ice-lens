@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions, and ideas to talk through first
+    url: https://github.com/mmdemirbas/ice-lens/discussions
+    about: Not sure it is a bug, or want to discuss an idea before it becomes an issue? Start a discussion.
