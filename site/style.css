@@ -138,6 +138,13 @@ pre.code .k { color: color-mix(in srgb, var(--accent) 70%, white); }
 @media (min-width: 64rem) { .install.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .install h3 { margin-bottom: 0.6rem; }
 .note { color: var(--ink-2); font-size: 1rem; margin: 0.75rem 0 0; }
+.section-head .release { font-size: 0.95rem; color: var(--muted); }
+.section-head .release b { font-family: var(--mono); color: var(--ink); font-weight: 600; }
+.notice { border: 1px solid var(--accent); border-left-width: 4px; border-radius: 10px; padding: 0.85rem 1.1rem; background: var(--paper-2); color: var(--ink); font-size: 1rem; max-width: 70ch; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 0.5rem; color: var(--ink-2); }
+.hero .notice { margin: 1.25rem 0 0; }
+#install .notice { margin: 0 0 clamp(1.5rem, 4vw, 2.5rem); }
 
 ul.plain { max-width: 70ch; padding-left: 1.2rem; display: grid; gap: 0.6rem; color: var(--ink-2); }
 ul.plain li::marker { color: var(--accent); }
@@ -149,7 +156,7 @@ td:first-child { white-space: nowrap; font-weight: 600; }
 @media (max-width: 40rem) { td:first-child { white-space: normal; } }
 
 .links { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-.link-card { padding: 1.25rem 1.4rem; border-radius: var(--radius); border: 1px solid var(--line); display: grid; gap: 0.3rem; transition: border-color 0.15s ease, transform 0.15s ease; }
+.link-card { padding: 1.25rem 1.4rem; border-radius: var(--radius); border: 1px solid var(--line); display: grid; gap: 0.3rem; align-content: start; transition: border-color 0.15s ease, transform 0.15s ease; }
 .link-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .link-card b { font-family: var(--display); font-size: 1.1rem; }
 .link-card span { color: var(--ink-2); font-size: 0.95rem; }

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Iceberg Lens — see what an Iceberg, Paimon or Delta Lake table is made of</title>
-<meta name="description" content="A read-only desktop view of an Apache Iceberg, Apache Paimon or Delta Lake table: the metadata tree, snapshot by snapshot, down to the rows, with every recorded figure checked against the same figure counted.">
-<meta property="og:title" content="Iceberg Lens — see what an Iceberg, Paimon or Delta Lake table is made of">
-<meta property="og:description" content="A read-only desktop view of an Apache Iceberg, Apache Paimon or Delta Lake table: the metadata tree, snapshot by snapshot, down to the rows, with every recorded figure checked against the same figure counted.">
+<title>Iceberg Lens: check an Iceberg, Paimon or Delta Lake table without reading manifests by hand</title>
+<meta name="description" content="See what an Apache Iceberg, Apache Paimon or Delta Lake table is made of, snapshot by snapshot down to the rows, and check every figure the metadata records against the same figure counted from the files. Read-only.">
+<meta property="og:title" content="Iceberg Lens: check an Iceberg, Paimon or Delta Lake table without reading manifests by hand">
+<meta property="og:description" content="See what an Apache Iceberg, Apache Paimon or Delta Lake table is made of, snapshot by snapshot down to the rows, and check every figure the metadata records against the same figure counted from the files. Read-only.">
 <meta property="og:image" content="https://mmdemirbas.github.io/ice-lens/assets/overview.png">
 <link rel="canonical" href="https://mmdemirbas.github.io/ice-lens/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230369a1'/%3E%3C/svg%3E">
@@ -28,9 +28,10 @@
 <main>
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Desktop app · IntelliJ tool window · CLI · Kotlin · Apache-2.0</p>
-  <h1>The table, the way the engine walks it.</h1>
-  <p class="lead">Point it at a table directory and it draws the structure every query traverses — metadata files, snapshots, manifest lists, manifests, data and delete files, the rows inside — as a graph you click through, beside an inspector with every field the format records. Nothing is written back: it answers questions about a table, it never changes one.</p>
+  <h1>Stop reading manifests by hand.</h1>
+  <p class="lead">Point it at a table directory and click through what every query traverses: metadata files, snapshots, manifest lists, manifests, data and delete files, the rows inside. Every figure the metadata records sits beside the same figure counted from the files. It never writes to the table.</p>
   <div class="cta"><a class="btn btn-solid" href="#install">Download</a><a class="btn btn-quiet" href="https://github.com/mmdemirbas/ice-lens" rel=noopener><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a></div>
+  <p class="notice">This page describes Iceberg Lens 1.1.0, which is not released yet; the newest download is 1.0.2. <a href="#install">What you can install today</a></p>
   <div class="stats"><div><b>3</b><span>formats: Iceberg v1–v3, Paimon and Delta Lake</span></div><div><b>3</b><span>faces: desktop app, IntelliJ tool window, icelens CLI</span></div><div><b>0</b><span>writes, by construction</span></div></div>
   <div class="visual"><figure class="hero-fig frame window"><div class="bar"><i></i><i></i><i></i></div><img src="assets/overview.png" alt="Iceberg Lens: the workspace and structure panels on the left, the metadata graph in the middle, the inspector on the right" loading="eager" width="4072" height="2536"></figure></div>
 </div></section>
@@ -46,13 +47,8 @@
   
 </div></section>
 <section id="install"><div class="wrap">
-  <div class="section-head"><h2>Download</h2><p>Installers for macOS (.dmg), Windows (.msi) and Linux (.deb) on GitHub Releases, with their own runtime. From source you need a JDK 17 or newer.</p></div>
-  <div class="install two"><div><h3>Installers</h3><pre class="code"><code><span class="c"># macOS   IcebergLens.dmg</span>
-<span class="c"># Windows IcebergLens.msi</span>
-<span class="c"># Linux   iceberglens.deb</span>
-
-<span class="c"># the command line ships beside the app:</span>
-ln -s /Applications/IcebergLens.app/Contents/MacOS/icelens /usr/local/bin/icelens</code></pre><p class=note>Every build is on <a href="https://github.com/mmdemirbas/ice-lens/releases">GitHub Releases</a>; the IntelliJ plugin puts the same view in a tool window.</p></div><div><h3>From source</h3><pre class="code"><code>git clone https://github.com/mmdemirbas/ice-lens.git &amp;&amp; cd ice-lens
+  <div class="section-head"><h2>Download</h2><p class="release">Latest release: <a href="https://github.com/mmdemirbas/ice-lens/releases/tag/v1.0.2" rel=noopener><b>1.0.2</b></a> &middot; 2026-02-17 &middot; GitHub Releases &middot; <a href="https://github.com/mmdemirbas/ice-lens/blob/main/CHANGELOG.md" rel=noopener>Changelog</a></p><p>Installers for macOS (.dmg), Windows (.msi) and Linux (.deb) on GitHub Releases, with their own runtime. From source you need a JDK 17 or newer.</p></div>
+<div class="notice"><p>This page describes Iceberg Lens 1.1.0, which is not released yet; the newest download is 1.0.2.</p><p>The 1.0.2 installers on <a href="https://github.com/mmdemirbas/ice-lens/releases/tag/v1.0.2">GitHub Releases</a> (2026-02-17) are the desktop app for Apache Iceberg tables in a local folder, with the graph, the inspector, sample rows, snapshot filtering and dark mode. Everything else on this page arrives with 1.1.0: Paimon and Delta Lake, object stores and HDFS, the checks, the scan and maintenance plans, the IntelliJ tool window and the <code>icelens</code> command line. Until then, build from source to use them.</p></div>  <div class="install "><div><h3>From source</h3><pre class="code"><code>git clone https://github.com/mmdemirbas/ice-lens.git &amp;&amp; cd ice-lens
 ./gradlew run                  <span class="c"># the desktop app</span>
 ./gradlew :cli:installDist     <span class="c"># cli/build/install/icelens/bin/icelens</span>
 ./gradlew test</code></pre><p class=note>Then <b>Add to Workspace</b>: a warehouse folder or a single table folder — <code>metadata/</code> for Iceberg, <code>snapshot/</code> + <code>schema/</code> for Paimon, <code>_delta_log/</code> for Delta.</p></div></div>
@@ -87,11 +83,17 @@ icelens summary webhdfs://namenode:9870/wh/db/orders --hdfs-user etl
   <div class="section-head"><h2>Go deeper</h2></div>
   <div class="links"><a class="link-card" href="https://github.com/mmdemirbas/ice-lens#readme" rel=noopener><b>README</b><span>Everything it does, in six groups; the toolbar, the shortcuts, the full format table.</span><small>GitHub</small></a><a class="link-card" href="https://github.com/mmdemirbas/ice-lens/blob/main/docs/ARCHITECTURE.md" rel=noopener><b>Architecture</b><span>One headless engine under three shells; the data flow from files to graph; the extension points for a new format.</span><small>docs/ARCHITECTURE.md</small></a><a class="link-card" href="https://mdemirbas.com/en/posts/2026-02-17-iceberg-lens/" rel=noopener><b>Why I built it</b><span>The post: what a table-format engineer wanted to see and could not.</span><small>mdemirbas.com</small></a></div>
 </div></section>
+
+<section id="feedback"><div class="wrap">
+  <div class="section-head"><h2>Feedback</h2><p>Issues and discussions are public, so an answer given once is there for the next person with the same question.</p></div>
+  <div class="links"><a class="link-card" href="https://github.com/mmdemirbas/ice-lens/issues/new?template=bug_report.md" rel=noopener><b>Report a problem</b><span>Something does not work the way this page says. The form asks for the version and the steps.</span></a><a class="link-card" href="https://github.com/mmdemirbas/ice-lens/issues/new?template=feature_request.md" rel=noopener><b>Suggest an idea</b><span>A missing feature, or a step that was harder than it should be.</span></a><a class="link-card" href="https://github.com/mmdemirbas/ice-lens/discussions" rel=noopener><b>Ask a question</b><span>Not sure it is a bug, or want to talk an idea through first.</span></a></div>
+</div></section>
 </main>
 
 <footer><div class="wrap">
   <span>Iceberg Lens</span>
   <span class="spacer"></span>
+  <a href="#feedback">Feedback</a>
   <a href="https://github.com/mmdemirbas/ice-lens" rel="noopener">GitHub</a>
   <a href="https://mdemirbas.com/en/projects/iceberg-lens/" rel="noopener">Muhammed Demirbaş</a>
   <a href="https://mdemirbas.com/" rel="noopener">Other projects</a>
