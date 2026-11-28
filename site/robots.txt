@@ -1,6 +1,6 @@
 # Generated with the landing page. Crawlers read robots.txt only at a host's root,
-# so on a GitHub Pages project path this copy is advisory; the Sitemap line is what matters.
+# so on a project path this copy is advisory; the Sitemap line is what matters.
 User-agent: *
 Allow: /
 
-Sitemap: https://mmdemirbas.github.io/ice-lens/sitemap.xml
+Sitemap: https://tools.mdemirbas.com/ice-lens/sitemap.xml

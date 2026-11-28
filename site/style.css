@@ -173,5 +173,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: cent
 footer a { color: var(--ink-2); }
 footer a:hover { color: var(--ink); }
 footer .spacer { flex: 1; }
+footer .privacy { flex-basis: 100%; max-width: 90ch; margin: 0.5rem 0 0; font-size: 0.85rem; }
+.prose { max-width: 75ch; }
+.prose h2 { margin-top: 2.25rem; font-size: 1.5rem; }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, .link-card { transition: none; } }
