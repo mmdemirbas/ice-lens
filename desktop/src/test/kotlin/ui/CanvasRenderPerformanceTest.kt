@@ -15,6 +15,7 @@ import model.GraphNode
 import model.ManifestEntry
 import model.ManifestEntryStatus
 import model.Point
+import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -31,6 +32,12 @@ import kotlin.test.assertTrue
  * present, and no GPU compositing. So these numbers are the CPU work a frame costs, which is the
  * half that would make a large graph feel slow — and they are a floor for on-screen frame time,
  * never a ceiling.
+ *
+ * **The clock is this thread's CPU time, not the wall.** A wall clock also counts the time the
+ * thread waits for a core. On a loaded machine a long frame is interrupted more often than a short
+ * one, so the 4,000-node row read slower per node than the 1,000-node row for a reason outside the
+ * code (seen at a load average above 200: 133-197 ms of wall time for 32-54 ms of CPU). Work that
+ * `render()` moved to another thread would not be counted.
  *
  * **First frame against steady frame.** The first `render()` of a scene pays composition and layout
  * for every node; later ones with no state change pay draw alone. Opening a table is the first, and
@@ -112,6 +119,15 @@ class CanvasRenderPerformanceTest {
         )
     }
 
+    private val threads = ManagementFactory.getThreadMXBean()
+
+    /** CPU milliseconds the calling thread spends in [block]. */
+    private fun cpuMs(block: () -> Unit): Double {
+        val started = threads.currentThreadCpuTime
+        block()
+        return (threads.currentThreadCpuTime - started) / 1_000_000.0
+    }
+
     private data class Timing(val firstFrameMs: Double, val steadyFrameMs: Double)
 
     private fun time(graph: GraphModel, density: Float = 1f): Timing {
@@ -134,18 +150,14 @@ class CanvasRenderPerformanceTest {
             }
         }
         return try {
-            val firstStarted = System.nanoTime()
-            scene.render()
-            val first = (System.nanoTime() - firstStarted) / 1_000_000.0
+            val first = cpuMs { scene.render() }
 
             // The canvas reads its own constraints to cull and to clamp, so the second frame is
             // the first one that draws the settled viewport. Steady state starts after it.
             scene.render()
-            val steady = (1..STEADY_FRAMES).minOf {
-                val started = System.nanoTime()
-                scene.render()
-                (System.nanoTime() - started) / 1_000_000.0
-            }
+            val steady = (1..STEADY_FRAMES).minOf { cpuMs { scene.render() } }
+            // A JVM that cannot read thread CPU time reports no change, and every ratio would pass.
+            assertTrue(steady > 0, "no CPU time was measured for a frame of ${graph.nodes.size} nodes")
             Timing(first, steady)
         } finally {
             scene.close()
@@ -159,7 +171,7 @@ class CanvasRenderPerformanceTest {
 
         val results = listOf(100, 500, 1_000, 2_000, 4_000).map { n -> n to time(grid(n)) }
 
-        println("Canvas render cost — ${SCENE_WIDTH}x$SCENE_HEIGHT, density 1, every node in view")
+        println("Canvas render cost — ${SCENE_WIDTH}x$SCENE_HEIGHT, density 1, every node in view, thread CPU time")
         println(String.format("%7s %14s %15s %14s %18s", "nodes", "first frame", "steady frame", "us/node", "nodes in 16ms"))
         results.forEach { (n, t) ->
             println(

@@ -3361,7 +3361,9 @@ in steady state above 500 nodes, so roughly **2,600 nodes inside a 16ms frame**,
 frame costs about **0.23ms a node** (4,000 nodes ≈ 1s, the same order as ELK's layout at that size).
 The assertion is the **ratio** — cost per node at 4,000 against 1,000 — not a duration: a wall-clock
 bound says as much about how busy the machine is as about the code, and has to be set so loose it
-catches nothing, while a superlinear ratio is exactly the regression that would matter. The 100-node
+catches nothing, while a superlinear ratio is exactly the regression that would matter. The clock is
+the render thread's CPU time, because on a loaded machine wall time grows faster with frame length
+than the work does. The 100-node
 row costs 3x more per node than the 4,000-node row because the scene's fixed furniture (mini-map,
 badge, background) is amortised across fewer cards; that is the confounder, and it is visible in the
 table rather than hidden in the average.
