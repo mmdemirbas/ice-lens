@@ -4,6 +4,7 @@ import org.slf4j.LoggerFactory
 import service.IcebergReader
 import service.SampleRowReader
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlin.io.path.readText
 import kotlin.streams.asSequence
@@ -415,7 +416,13 @@ fun UnifiedManifest(
                 }
                 val dataFilePathRelative =
                     recordedLocal.removePrefix(tableDirPrefix).removePrefix("/")
-                val rebuilt = dataRoot.resolve(dataFilePathRelative)
+                // A URI that shares no prefix with the table is not a file name everywhere: Windows
+                // refuses the `:` of `s3://…`, which failed the whole table load there.
+                val rebuilt = try {
+                    dataRoot.resolve(dataFilePathRelative)
+                } catch (_: InvalidPathException) {
+                    resolveForceRelative(dataRoot, recordedLocal)
+                }
 
                 // The rebuilt path is ours, so it must land under the table. A recorded path that
                 // points elsewhere is the table's own statement and is not checked here — that is
