@@ -20,10 +20,10 @@ import kotlin.system.measureTimeMillis
 class PerformanceTest {
 
     private companion object {
-        /** See [fastestBuild]. Enough builds that one trial is milliseconds, not microseconds. */
+        /** See [fastestBuild]. */
         const val WARMUP = 20
         const val TRIALS = 7
-        const val REPEATS = 5
+        const val TRIAL_CPU_NANOS = 100_000_000L
     }
 
     private val threads = ManagementFactory.getThreadMXBean()
@@ -243,12 +243,24 @@ class PerformanceTest {
     }
 
     /**
-     * CPU nanoseconds for one build: the fastest of [TRIALS] trials of [REPEATS] builds each, after a
-     * warm-up of the same shape. Without the warm-up the first measurement is the JIT compiling.
+     * CPU nanoseconds for one build: the fastest of [TRIALS] trials, after a warm-up of the same
+     * shape. Without the warm-up the first measurement is the JIT compiling. A trial builds until it
+     * has used [TRIAL_CPU_NANOS], because Windows counts thread CPU time in steps of 15.6ms: five
+     * small builds read as 0 there, which made any large table look quadratic.
      */
     private fun fastestBuild(table: UnifiedTableModel): Long {
         repeat(WARMUP) { IcebergGraphBuilder.buildGraph(table) }
-        return (1..TRIALS).minOf { cpuNanos { repeat(REPEATS) { IcebergGraphBuilder.buildGraph(table) } } / REPEATS }
+        return (1..TRIALS).minOf {
+            var builds = 0
+            val started = threads.currentThreadCpuTime
+            val used = cpuNanos {
+                do {
+                    IcebergGraphBuilder.buildGraph(table)
+                    builds++
+                } while (threads.currentThreadCpuTime - started < TRIAL_CPU_NANOS)
+            }
+            used / builds
+        }
     }
 
     @Test

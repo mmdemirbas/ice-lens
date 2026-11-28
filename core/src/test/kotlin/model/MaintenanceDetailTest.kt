@@ -102,7 +102,7 @@ class MaintenanceDetailTest {
         val detail = Planned(FixtureCatalog.icebergDir("sweep"), y2099).detail("expire_snapshots")
         val gone = FixtureCatalog.icebergDir("sweep").walkTopDown().filter { it.isFile }.map { it.name }.toSet() -
             FixtureCatalog.icebergDir("swept").walkTopDown().filter { it.isFile }.map { it.name }.toSet()
-        assertEquals(gone, detail.table("Files freed").column("File").map { it.substringAfterLast('/') }.toSet())
+        assertEquals(gone, detail.table("Files freed").column("File").map { File(it).name }.toSet())
         assertEquals(4, detail.table("Snapshots").column("With older_than = now").count { it == "REMOVED" })
     }
 
@@ -118,7 +118,7 @@ class MaintenanceDetailTest {
             .filterNot { it == "EARLIEST" || it == "LATEST" }.toSet()
         val taken = detail.table("Taken").column("File")
         assertEquals(17, taken.size)
-        assertEquals(gone, taken.map { it.substringAfterLast('/') }.toSet())
+        assertEquals(gone, taken.map { File(it).name }.toSet())
         assertTrue(detail.notes.any { "branches dropped: dev, empty" in it }, detail.notes.toString())
     }
 
@@ -209,7 +209,7 @@ class MaintenanceDetailTest {
     fun `fast_forward on br leaves named by nothing what the orphan check finds on brf, and refuses the empty branch`() {
         val detail = Planned(FixtureCatalog.paimonDir("br"), y2099).detail("fast_forward")
         val orphans = findUnreferencedFiles(FixtureCatalog.paimonModel("brf")).unreferenced.map { it.path.fileName.toString() }.toSet()
-        assertEquals(orphans, detail.table("Left named by nothing").column("File", where = "After", equals = "dev").map { it.substringAfterLast('/') }.toSet())
+        assertEquals(orphans, detail.table("Left named by nothing").column("File", where = "After", equals = "dev").map { File(it).name }.toSet())
         assertEquals(listOf("REFUSED"), detail.table("Branches").column("Verdict", where = "Branch", equals = "empty"))
     }
 
