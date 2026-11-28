@@ -57,7 +57,10 @@ class DeltaVacuumPlanFixtureTest {
     @Test
     fun `under the table's retention at the moment VACUUM ran, nothing is old enough`() {
         val model = FixtureCatalog.deltaModel("dvac")
-        val ranAt = FixtureCatalog.deltaModel("dvaca").commits.single { it.commitInfo?.operation == "VACUUM START" }.timestampMs!!
+        // The time the run recorded in its commit, not the commit's timestampMs: that is the
+        // commit file's modification time, which in a fresh checkout is the time of the checkout,
+        // weeks after the tombstones this test needs to be inside the retention.
+        val ranAt = FixtureCatalog.deltaModel("dvaca").commits.single { it.commitInfo?.operation == "VACUUM START" }.commitInfo!!.timestamp!!
         val plan = model.planVacuum(ranAt).getOrThrow()
         assertEquals(0, plan.numFilesToDelete)
         assertEquals(ranAt - 7 * 86_400_000L, plan.deleteBeforeMs)
