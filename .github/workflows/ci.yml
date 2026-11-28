@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: ${{ matrix.os }}
     strategy:
+      # Each OS reports its own result; one failing does not cancel the others.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
 
@@ -41,3 +43,11 @@ jobs:
         env:
           JDK21: ${{ steps.jdk21.outputs.path }}
         run: ./gradlew build test --stacktrace -Porg.gradle.java.installations.fromEnv=JDK21
+
+      # The log names each failing test but not its message; the XML results do.
+      - name: Keep the test results of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: '**/build/test-results/test/*.xml'
