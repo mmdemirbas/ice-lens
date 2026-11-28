@@ -182,7 +182,8 @@ class AppStateTableLoadingTest {
         assertNotNull(originalGraph, "Initial table populates graph")
 
         // Now request a different (non-existent) table with forceReloadFromFs=true and no cache.
-        val deletedPath = "/nonexistent/deleted-table-${System.nanoTime()}"
+        // Absolute as this system writes it: `D:\nonexistent\…` on Windows.
+        val deletedPath = File("/nonexistent/deleted-table-${System.nanoTime()}").absolutePath
         state.loadTable(deletedPath, forceReloadFromFs = true)
 
         assertEquals(deletedPath, state.selectedTablePath)

@@ -56,6 +56,7 @@ class CanvasRenderPerformanceTest {
 
         /** Enough frames that one trial is milliseconds rather than noise. */
         const val STEADY_FRAMES = 5
+        const val MIN_CPU_NANOS = 100_000_000L
 
         /** A frame at 60Hz. Not a bound anything here asserts — a unit the numbers are read in. */
         const val FRAME_BUDGET_MS = 16.0
@@ -128,6 +129,22 @@ class CanvasRenderPerformanceTest {
         return (threads.currentThreadCpuTime - started) / 1_000_000.0
     }
 
+    /**
+     * CPU milliseconds for one run of [block], over as many runs as use [MIN_CPU_NANOS]: Windows
+     * counts thread CPU time in steps of 15.6ms, which reads a single frame as nothing.
+     */
+    private fun cpuMsPerRun(block: () -> Unit): Double {
+        val started = threads.currentThreadCpuTime
+        // A JVM that cannot read it reports -1 both times: every ratio would pass, and this loop never end.
+        check(started > 0) { "this JVM reports no thread CPU time" }
+        var runs = 0
+        do {
+            block()
+            runs++
+        } while (threads.currentThreadCpuTime - started < MIN_CPU_NANOS)
+        return (threads.currentThreadCpuTime - started) / 1_000_000.0 / runs
+    }
+
     private data class Timing(val firstFrameMs: Double, val steadyFrameMs: Double)
 
     private fun time(graph: GraphModel, density: Float = 1f): Timing {
@@ -155,9 +172,7 @@ class CanvasRenderPerformanceTest {
             // The canvas reads its own constraints to cull and to clamp, so the second frame is
             // the first one that draws the settled viewport. Steady state starts after it.
             scene.render()
-            val steady = (1..STEADY_FRAMES).minOf { cpuMs { scene.render() } }
-            // A JVM that cannot read thread CPU time reports no change, and every ratio would pass.
-            assertTrue(steady > 0, "no CPU time was measured for a frame of ${graph.nodes.size} nodes")
+            val steady = (1..STEADY_FRAMES).minOf { cpuMsPerRun { scene.render() } }
             Timing(first, steady)
         } finally {
             scene.close()
