@@ -1,6 +1,7 @@
 package service
 
 import model.*
+import java.lang.management.ManagementFactory
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -10,6 +11,11 @@ import kotlin.system.measureTimeMillis
  * Performance benchmarks for layout and model construction.
  * These tests verify that operations complete within reasonable time bounds
  * for tables of various sizes, and help catch performance regressions.
+ *
+ * The bounds are on the calling thread's **CPU time** ([cpuNanos]): all of the work measured runs
+ * on it, and a wall clock also counts the wait for a core, which on a loaded machine took a
+ * small layout past 3s against a 2s bound. The DuckDB case is the exception, because what it
+ * watches for is waiting.
  */
 class PerformanceTest {
 
@@ -19,6 +25,18 @@ class PerformanceTest {
         const val TRIALS = 7
         const val REPEATS = 5
     }
+
+    private val threads = ManagementFactory.getThreadMXBean()
+
+    private inline fun cpuNanos(block: () -> Unit): Long {
+        val started = threads.currentThreadCpuTime
+        // A JVM that cannot read it reports -1 both times, and every bound would pass.
+        check(started > 0) { "this JVM reports no thread CPU time" }
+        block()
+        return threads.currentThreadCpuTime - started
+    }
+
+    private inline fun cpuMillis(block: () -> Unit): Long = cpuNanos(block) / 1_000_000
 
     private fun generateTable(
         metadataCount: Int,
@@ -95,7 +113,7 @@ class PerformanceTest {
     fun `layout small table under 500ms`() {
         // 2 metadata × 3 snapshots × 2 manifests × 5 files = ~60 file nodes
         val table = generateTable(2, 3, 2, 5)
-        val elapsed = measureTimeMillis {
+        val elapsed = cpuMillis {
             GraphLayoutService.layoutGraph(table, showRows = false)
         }
         println("Small table layout: ${elapsed}ms")
@@ -106,7 +124,7 @@ class PerformanceTest {
     fun `layout medium table under 3s`() {
         // 5 metadata × 5 snapshots × 3 manifests × 10 files = ~750 file nodes
         val table = generateTable(5, 5, 3, 10)
-        val elapsed = measureTimeMillis {
+        val elapsed = cpuMillis {
             GraphLayoutService.layoutGraph(table, showRows = false)
         }
         println("Medium table layout: ${elapsed}ms")
@@ -117,7 +135,7 @@ class PerformanceTest {
     fun `layout large table under 10s`() {
         // 10 metadata × 10 snapshots × 4 manifests × 10 files = ~4000 file nodes (capped at 10 per manifest)
         val table = generateTable(10, 10, 4, 10)
-        val elapsed = measureTimeMillis {
+        val elapsed = cpuMillis {
             GraphLayoutService.layoutGraph(table, showRows = false)
         }
         println("Large table layout: ${elapsed}ms")
@@ -135,7 +153,7 @@ class PerformanceTest {
             .map { it.id }
             .toSet()
 
-        val elapsed = measureTimeMillis {
+        val elapsed = cpuMillis {
             repeat(100) {
                 computeVisibleNodeIdsForSnapshotFilter(graph, snapshotNodeIds)
             }
@@ -150,7 +168,7 @@ class PerformanceTest {
         val graph = GraphLayoutService.layoutGraph(table, showRows = false)
         val visibleIds = graph.nodes.take(graph.nodes.size / 2).map { it.id }.toSet()
 
-        val elapsed = measureTimeMillis {
+        val elapsed = cpuMillis {
             repeat(100) {
                 filteredGraphModel(graph, visibleIds)
             }
@@ -165,7 +183,7 @@ class PerformanceTest {
         val graph = GraphLayoutService.layoutGraph(table, showRows = false)
         val nodeIds = graph.nodes.map { it.id }
 
-        val elapsed = measureTimeMillis {
+        val elapsed = cpuMillis {
             repeat(10000) {
                 nodeIds.forEach { id -> graph.nodeById[id] }
             }
@@ -193,16 +211,12 @@ class PerformanceTest {
      * A quadratic step in the builder — a scan of everything built so far, per artifact — would
      * show up here long before it shows up on a real table.
      *
-     * This is a smoke test and not a complexity proof: it measures wall-clock, and wall-clock on a
-     * busy machine measures the machine. What lets it survive a full build running beside it is
-     * taking the **fastest** of several trials rather than the sum of a few: a trial can be
-     * arbitrarily slowed by something else on the box and never arbitrarily sped up, so the
-     * minimum is the closest thing to the work itself a timer here can see.
-     *
-     * The previous form summed three unwarmed runs. It failed once at a time ratio of 25.25
-     * against a size ratio of 7.47, during a build that was rendering Compose scenes alongside it,
-     * and then passed three times in a row when run on its own — so a red build here meant
-     * nothing, which is worse than no test.
+     * This is a smoke test and not a complexity proof. It times the building thread's **CPU time**,
+     * and takes the **fastest** of several trials. A wall clock also counts the wait for a core,
+     * and a long trial is interrupted more often than a short one: at a load average above 200 the
+     * fastest of 7 wall-clock trials read 796us for 81 nodes and 24,857us for 605, a ratio of 31
+     * against a size ratio of 7.47, with no change in the builder. Work the builder moved to
+     * another thread would not be counted; it does all of it on the caller's.
      */
     @Test
     fun `graph builder does not blow up quadratically`() {
@@ -229,16 +243,12 @@ class PerformanceTest {
     }
 
     /**
-     * Nanoseconds for one build: the fastest of [TRIALS] trials of [REPEATS] builds each, after a
+     * CPU nanoseconds for one build: the fastest of [TRIALS] trials of [REPEATS] builds each, after a
      * warm-up of the same shape. Without the warm-up the first measurement is the JIT compiling.
      */
     private fun fastestBuild(table: UnifiedTableModel): Long {
         repeat(WARMUP) { IcebergGraphBuilder.buildGraph(table) }
-        return (1..TRIALS).minOf {
-            val started = System.nanoTime()
-            repeat(REPEATS) { IcebergGraphBuilder.buildGraph(table) }
-            (System.nanoTime() - started) / REPEATS
-        }
+        return (1..TRIALS).minOf { cpuNanos { repeat(REPEATS) { IcebergGraphBuilder.buildGraph(table) } } / REPEATS }
     }
 
     @Test
