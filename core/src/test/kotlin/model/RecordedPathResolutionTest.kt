@@ -9,6 +9,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * Path resolution prefers what the table recorded, and falls back to discarding the recorded
@@ -60,7 +61,7 @@ class RecordedPathResolutionTest {
                 // Rewrite whatever manifest-list value the fixture recorded to the moved file.
                 val rewritten = json.readText().replace(
                     Regex("\"manifest-list\"\\s*:\\s*\"[^\"]*${Regex.escape(moved.fileName.toString())}\""),
-                    "\"manifest-list\" : \"${moved.toAbsolutePath()}\"",
+                    "\"manifest-list\" : \"${moved.toAbsolutePath().invariantSeparatorsPathString}\"",
                 )
                 json.writeText(rewritten)
             }

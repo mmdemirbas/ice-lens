@@ -71,7 +71,7 @@ class PartitionDecodingTest {
 
     /** Pulls the `a=b/c=d` segments out of the data file's own location. */
     private fun partitionPathFromFileLocation(location: String): String =
-        location.split('/').filter { it.contains('=') }.joinToString("/")
+        location.split('/', '\\').filter { it.contains('=') }.joinToString("/")
 
     @Test
     fun `every partition field of the spec is decoded, in spec order`() {

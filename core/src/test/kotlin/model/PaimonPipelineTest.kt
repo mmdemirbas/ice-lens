@@ -444,8 +444,10 @@ class PaimonPipelineTest {
     // ═══════════════════════════════════════════════════════════════
 
     private fun fixtureFile(relativePath: String): String {
-        return javaClass.classLoader.getResource("paimon-fixtures/$relativePath")?.path
+        val resource = javaClass.classLoader.getResource("paimon-fixtures/$relativePath")
             ?: error("Fixture not found: paimon-fixtures/$relativePath")
+        // A URL's path is `/D:/…` on Windows, which is not a file path there.
+        return File(resource.toURI()).absolutePath
     }
 
     private fun createTableDir(

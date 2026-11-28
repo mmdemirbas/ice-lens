@@ -44,7 +44,7 @@ class PartitionSpecEvolutionTest {
     }
 
     private fun partitionPathFromFileLocation(location: String): String =
-        location.split('/').filter { it.contains('=') }.joinToString("/")
+        location.split('/', '\\').filter { it.contains('=') }.joinToString("/")
 
     /**
      * The load-bearing assertion, and the only one that needs no knowledge of which spec is

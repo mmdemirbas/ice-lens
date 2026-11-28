@@ -1,0 +1,4 @@
+# Table fixtures are read byte for byte: a recorded file size is checked against
+# the file. No checkout may rewrite their line endings.
+example/** -text
+core/src/test/resources/** -text

@@ -165,7 +165,8 @@ class ObjectFileSystemTest {
         }
         assertEquals("hdfs", thrown.scheme)
         // And the failure it replaces: the JDK would have produced a usable-looking relative path.
-        assertFalse(Path.of("hdfs://namenode:8020/warehouse/db/t").isAbsolute)
+        // Windows refuses the string outright, which is no more usable.
+        assertFalse(runCatching { Path.of("hdfs://namenode:8020/warehouse/db/t").isAbsolute }.getOrDefault(false))
     }
 
     @Test
@@ -173,7 +174,7 @@ class ObjectFileSystemTest {
         assertFalse(StorageLocation.isRemote("/wh/db/t"))
         assertFalse(StorageLocation.isRemote("file:///wh/db/t"))
         assertTrue(StorageLocation.isRemote("s3://b/k"))
-        assertEquals("/wh/db/t", StorageLocation.pathOf("/wh/db/t").toString())
+        assertEquals(Path.of("/wh/db/t"), StorageLocation.pathOf("/wh/db/t"))
         assertNull(StorageLocation.schemeOf("/wh/db/t"))
         // A Windows drive letter is not a scheme, and reading it as one would break every
         // Windows path in the workspace.

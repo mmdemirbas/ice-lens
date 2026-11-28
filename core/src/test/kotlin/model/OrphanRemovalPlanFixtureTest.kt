@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 class OrphanRemovalPlanFixtureTest {
 
     private fun filesUnder(dir: File): Set<String> =
-        dir.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }.map { it.relativeTo(dir).path }.toSet()
+        dir.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }.map { it.relativeTo(dir).invariantSeparatorsPath }.toSet()
 
     private fun missingFrom(before: File, after: File): Set<String> = filesUnder(before) - filesUnder(after)
 

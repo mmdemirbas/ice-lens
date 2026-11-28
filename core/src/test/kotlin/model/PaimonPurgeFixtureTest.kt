@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 class PaimonPurgeFixtureTest {
 
     private fun files(name: String): Set<String> = FixtureCatalog.paimonDir(name).walkTopDown()
-        .filter { it.isFile && !it.name.startsWith(".") }.map { it.relativeTo(FixtureCatalog.paimonDir(name)).path }.toSet()
+        .filter { it.isFile && !it.name.startsWith(".") }.map { it.relativeTo(FixtureCatalog.paimonDir(name)).invariantSeparatorsPath }.toSet()
 
     @Test
     fun `the plan on br names what brp lacks, and brp holds the truncate's four new files beyond what was kept`() {

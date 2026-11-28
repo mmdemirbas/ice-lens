@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * `example/paimon/db.db/br`: a primary-key table with a branch created from a tag and written to,
@@ -124,7 +125,7 @@ class PaimonBranchFixtureTest {
                 "branch-empty/snapshot/EARLIEST",
                 "branch-empty/snapshot/LATEST",
             ),
-            branchFiles.map { tableDir.toPath().resolve("branch").relativize(it).toString() }.sorted(),
+            branchFiles.map { tableDir.toPath().resolve("branch").relativize(it).invariantSeparatorsPathString }.sorted(),
         )
     }
 

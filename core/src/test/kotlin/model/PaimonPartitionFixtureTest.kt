@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * A partitioned Paimon table, which every other Paimon fixture is not.
@@ -58,7 +59,7 @@ class PaimonPartitionFixtureTest {
     fun `every file resolves to the directory its decoded partition names, and is there`() {
         entries.forEach { entry ->
             val partition = entry.partition!!
-            val relative = tableDir.toPath().relativize(entry.path).toString()
+            val relative = tableDir.toPath().relativize(entry.path).invariantSeparatorsPathString
             assertEquals(
                 "${partition.path}/bucket-${entry.metadata.bucket}/${entry.metadata.file?.fileName}",
                 relative,

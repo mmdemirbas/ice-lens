@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * A Paimon append-only table — no primary key, `bucket = -1` — which every other Paimon fixture
@@ -52,7 +53,7 @@ class PaimonAppendOnlyFixtureTest {
     fun `every file resolves under its partition's bucket-0 and exists`() {
         val entries = model.snapshots.flatMap { it.baseManifests + it.deltaManifests }.flatMap { it.entries }
         entries.forEach { entry ->
-            val relative = tableDir.toPath().relativize(entry.path).toString()
+            val relative = tableDir.toPath().relativize(entry.path).invariantSeparatorsPathString
             assertTrue(relative.startsWith("dt=1978") && relative.contains("/bucket-0/"), relative)
             assertTrue(Files.isRegularFile(entry.path), "${entry.path}")
         }
