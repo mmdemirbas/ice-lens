@@ -460,7 +460,7 @@ sealed class GraphNode(
         // than a fixture's `v1.metadata.json` — it fit by coincidence, with nothing left for the
         // rounding a different display scale does to a font metric. The name itself is capped at
         // two lines in `MetadataCard`, so this is now a bound rather than a sample.
-    ) : GraphNode(id, initialX, initialY, 240.0, 100.0)
+    ) : GraphNode(id, initialX, initialY, 240.0, 108.0)
 
     data class SnapshotNode(
         override val id: String,
@@ -537,7 +537,7 @@ sealed class GraphNode(
         // Measured with a path far longer than Iceberg's own naming produces and with more refs
         // than the chip row can hold, which is what makes 64 and 83 upper bounds rather than the
         // tallest thing eight checked-in tables happen to contain.
-    ) : GraphNode(id, initialX, initialY, 210.0, if (refs.isEmpty()) 68.0 else 88.0), ComparableSnapshot {
+    ) : GraphNode(id, initialX, initialY, 210.0, if (refs.isEmpty()) 72.0 else 92.0), ComparableSnapshot {
 
         override val nodeId: String get() = id
         override val displayNumber: Int get() = simpleId
@@ -743,7 +743,7 @@ sealed class GraphNode(
          * [service.PaimonRowLookup.stitchedRowAt]. Deferred because it opens the file's footer.
          */
         val readAs: DeferredRead<ProjectedRow> = DeferredRead.none(),
-    ) : GraphNode(id, initialX, initialY, 200.0, 80.0) {
+    ) : GraphNode(id, initialX, initialY, 200.0, 84.0) {
         val isDelete: Boolean get() = content > 0
         val resolvedData: Map<String, Any> by lazy {
             val loaded = dataLoader?.invoke()
@@ -891,7 +891,7 @@ sealed class GraphNode(
         val branch: String? = null,
         val initialX: Double = 0.0,
         val initialY: Double = 0.0,
-    ) : GraphNode(id, initialX, initialY, 210.0, if (tags.isEmpty() && branch == null) 66.0 else 83.0), ComparableSnapshot {
+    ) : GraphNode(id, initialX, initialY, 210.0, if (tags.isEmpty() && branch == null) 70.0 else 88.0), ComparableSnapshot {
 
         override val nodeId: String get() = id
         override val displayNumber: Int get() = simpleId
@@ -920,7 +920,7 @@ sealed class GraphNode(
         val step: SchemaStep? = null,
         val initialX: Double = 0.0,
         val initialY: Double = 0.0,
-    ) : GraphNode(id, initialX, initialY, 220.0, 54.0)
+    ) : GraphNode(id, initialX, initialY, 220.0, 57.0)
 
     /** Paimon manifest list node (base, delta, or changelog). */
     data class PaimonManifestListNode(
@@ -965,7 +965,7 @@ sealed class GraphNode(
         val replayTrace: DeferredRead<List<PaimonEntryTrace>> = DeferredRead.none(),
         val initialX: Double = 0.0,
         val initialY: Double = 0.0,
-    ) : GraphNode(id, initialX, initialY, 200.0, 64.0)
+    ) : GraphNode(id, initialX, initialY, 200.0, 68.0)
 
     /** Paimon data file node. */
     data class PaimonDataFileNode(
@@ -1022,7 +1022,7 @@ sealed class GraphNode(
         val initialY: Double = 0.0,
         // 64, not 60: the stress pass measured this card at exactly its declared height, which
         // leaves nothing for rounding at another display scale.
-    ) : GraphNode(id, initialX, initialY, 200.0, 64.0)
+    ) : GraphNode(id, initialX, initialY, 200.0, 68.0)
 
     // --- Delta node types ---
 
@@ -1052,7 +1052,7 @@ sealed class GraphNode(
         val readInput: DeferredRead<RowLookupInput> = DeferredRead.none(),
         val initialX: Double = 0.0,
         val initialY: Double = 0.0,
-    ) : GraphNode(id, initialX, initialY, 210.0, 66.0), ComparableSnapshot {
+    ) : GraphNode(id, initialX, initialY, 210.0, 70.0), ComparableSnapshot {
         override val nodeId: String get() = id
         override val displayNumber: Int get() = simpleId
         override val commitId: Long get() = version
@@ -1093,7 +1093,7 @@ sealed class GraphNode(
         val columnStats: List<ColumnStats> = emptyList(),
         val initialX: Double = 0.0,
         val initialY: Double = 0.0,
-    ) : GraphNode(id, initialX, initialY, 200.0, 64.0) {
+    ) : GraphNode(id, initialX, initialY, 200.0, 68.0) {
         val path: String get() = add?.path ?: remove?.path ?: cdc?.path ?: ""
         val partitionValues: Map<String, String?> get() = add?.partitionValues ?: remove?.partitionValues ?: cdc?.partitionValues ?: emptyMap()
         val size: Long? get() = add?.size ?: remove?.size ?: cdc?.size
@@ -1110,7 +1110,7 @@ sealed class GraphNode(
         val check: DeferredRead<DeltaCheckpointCheck> = DeferredRead.none(),
         val initialX: Double = 0.0,
         val initialY: Double = 0.0,
-    ) : GraphNode(id, initialX, initialY, 210.0, 54.0)
+    ) : GraphNode(id, initialX, initialY, 210.0, 57.0)
 
     data class ErrorNode(
         override val id: String,
@@ -1163,9 +1163,12 @@ sealed class GraphNode(
         // subtotal line and so declared 73; only sweeping every group in every fixture reached
         // the shape that did not. 62 is 60.5 with a dp of margin for the rounding a different
         // display scale does to a font metric.
+        //
+        // 65, not 62: Windows' fonts set the same lines 2 to 7% taller, so heights measured with
+        // macOS' hid the last line there. Each card type's height covers the taller of the two.
     ) : GraphNode(
         id, initialX, initialY, 200.0,
-        62.0 +
+        65.0 +
             (if (hiddenNodeCount > memberIds.size) 15.0 else 0.0) +
             (if (hiddenErrorCount > 0) 15.0 else 0.0),
     ) {

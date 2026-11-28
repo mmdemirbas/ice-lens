@@ -1584,6 +1584,8 @@ Everything since 1.0.2, in short:
 - **On Windows, a table whose metadata records a path outside it as a URI (`s3://…`) opens**
   instead of failing on the `:`, and paths inside a table are written with `/` on every system,
   which the orphan, missing-file and VACUUM verdicts match on.
+- **Graph cards no longer hide their last line on Windows.** Its fonts set the same text 2 to 7%
+  taller than macOS fonts, past the height thirteen card shapes reserved.
 - **The build runs on Linux and Windows again.** The dependency lock was written on a Mac and
   listed the macOS builds of Compose's desktop runtime and Skiko's native library, so a build on
   any other system failed on the lock before compiling. The per-system artifacts are left out of

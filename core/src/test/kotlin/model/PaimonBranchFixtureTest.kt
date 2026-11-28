@@ -143,9 +143,9 @@ class PaimonBranchFixtureTest {
         )
         val devOne = graph.nodeById.getValue("psnap_dev_1") as GraphNode.PaimonSnapshotNode
         assertEquals(listOf("base"), devOne.tags)
-        assertEquals(83.0, devOne.height, "a line taller for the branch and tag chips")
-        assertEquals(66.0, graph.nodeById.getValue("psnap_2").height, "main's carry no chip")
-        assertEquals(83.0, graph.nodeById.getValue("psnap_dev_2").height, "the branch chip alone is a line")
+        assertEquals(88.0, devOne.height, "a line taller for the branch and tag chips")
+        assertEquals(70.0, graph.nodeById.getValue("psnap_2").height, "main's carry no chip")
+        assertEquals(88.0, graph.nodeById.getValue("psnap_dev_2").height, "the branch chip alone is a line")
         assertTrue(graph.edges.any { it.fromId == "table_root" && it.toId == "psnap_dev_2" })
 
         fun manifestsUnder(snapshotId: String) = graph.edges.filter { it.fromId == snapshotId && it.toId.startsWith("pml_") }

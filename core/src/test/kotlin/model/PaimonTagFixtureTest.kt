@@ -98,13 +98,13 @@ class PaimonTagFixtureTest {
         val tagged = byId.getValue(1L)
         assertEquals(listOf("first"), tagged.tags)
         assertTrue(tagged.retainedByTagOnly)
-        assertEquals(83.0, tagged.height, "a line taller for the chip")
+        assertEquals(88.0, tagged.height, "a line taller for the chip")
         assertTrue(graph.edges.any { it.fromId == tagged.id && it.toId.startsWith("pml_1_") }, "its manifest lists hang under it")
 
         val survivor = byId.getValue(4L)
         assertTrue(survivor.tags.isEmpty())
         assertTrue(!survivor.retainedByTagOnly)
-        assertEquals(66.0, survivor.height)
+        assertEquals(70.0, survivor.height)
 
         // The changelog list the tag names and expiry deleted is on the graph as a read error
         // under the tagged snapshot, the way every snapshot-level read error is.
