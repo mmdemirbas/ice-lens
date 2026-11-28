@@ -1,5 +1,7 @@
 package model
 
+import kotlin.io.path.invariantSeparatorsPathString
+
 /**
  * The Iceberg metadata a Paimon table writes beside its own under
  * `metadata.iceberg.storage = table-location`, checked against the table it exports: whether the
@@ -240,7 +242,7 @@ fun PaimonUnifiedTableModel.checkIcebergExport(): IcebergExportCheck? {
     val vectorsOn = options["deletion-vectors.enabled"]?.toBoolean() == true
     val vectorsExported = vectorsOn && options["deletion-vectors.bitmap64"]?.toBoolean() == true && options["metadata.iceberg.format-version"] == "3"
     return IcebergExportCheck(
-        exportPath = export.path.toString(),
+        exportPath = export.path.invariantSeparatorsPathString,
         atTable = export.path.toAbsolutePath().normalize() == path.toAbsolutePath().normalize(),
         storage = options[ICEBERG_STORAGE_KEY],
         versions = export.metadatas.size,

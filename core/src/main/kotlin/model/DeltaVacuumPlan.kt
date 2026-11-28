@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * What `VACUUM` would delete now, planned the way `VacuumCommand.gc` decides it at delta-spark
@@ -145,7 +146,7 @@ fun DeltaUnifiedTableModel.planVacuum(nowMs: Long, retainMs: Long? = null): Resu
             keptBy.putIfAbsent(file, why)
             var dir = file.parent
             while (dir != null && dir != root && dir.startsWith(root)) {
-                keptBy.putIfAbsent(dir, "a directory above ${root.relativize(file)}, which is kept")
+                keptBy.putIfAbsent(dir, "a directory above ${root.relativize(file).invariantSeparatorsPathString}, which is kept")
                 dir = dir.parent
             }
         }
@@ -187,7 +188,7 @@ fun DeltaUnifiedTableModel.planVacuum(nowMs: Long, retainMs: Long? = null): Resu
         }
     }
     val rows = listed.map { entry ->
-        val rel = root.relativize(entry.path).toString()
+        val rel = root.relativize(entry.path).invariantSeparatorsPathString
         val kept = keptBy[entry.path]
         val (fate, reason) = when {
             kept != null -> VacuumFate.KEPT to kept
@@ -250,7 +251,7 @@ private fun listForVacuum(root: Path, partitionColumns: List<String>, problems: 
         }
 
         override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
-            problems += "${root.relativize(file)}: ${exc.message ?: exc::class.simpleName}"
+            problems += "${root.relativize(file).invariantSeparatorsPathString}: ${exc.message ?: exc::class.simpleName}"
             return FileVisitResult.CONTINUE
         }
     })

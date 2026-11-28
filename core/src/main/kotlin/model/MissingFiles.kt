@@ -2,6 +2,7 @@ package model
 
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * What the retained snapshots need that is not there — the converse of [findUnreferencedFiles],
@@ -51,7 +52,7 @@ data class MissingFilesReport(
 ) {
     /** [file]'s path under [root], as the reader knows the table; a file outside it as it is. */
     fun relativePathOf(file: MissingFile): String =
-        runCatching { root.toAbsolutePath().normalize().relativize(file.path.toAbsolutePath().normalize()).toString() }
+        runCatching { root.toAbsolutePath().normalize().relativize(file.path.toAbsolutePath().normalize()).invariantSeparatorsPathString }
             .getOrDefault(file.path.toString())
             .let { if (it.startsWith("..")) file.path.toString() else it }
 }

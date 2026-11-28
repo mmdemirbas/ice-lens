@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * What is under the table root that nothing in the table's metadata names.
@@ -69,7 +70,7 @@ data class UnreferencedFilesReport(
 
     /** [file]'s path under [root], as the reader knows the table. */
     fun relativePathOf(file: UnreferencedFile): String =
-        runCatching { root.toAbsolutePath().normalize().relativize(file.path).toString() }.getOrDefault(file.path.toString())
+        runCatching { root.toAbsolutePath().normalize().relativize(file.path).invariantSeparatorsPathString }.getOrDefault(file.path.toString())
 }
 
 /** Every file the table's metadata names, resolved the way the model resolved it, as absolute paths. */

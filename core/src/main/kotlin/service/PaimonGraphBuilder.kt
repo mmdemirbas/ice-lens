@@ -4,6 +4,7 @@ import model.*
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.util.UUID
+import kotlin.io.path.invariantSeparatorsPathString
 
 private val logger = LoggerFactory.getLogger(PaimonGraphBuilder::class.java)
 
@@ -593,7 +594,7 @@ object PaimonGraphBuilder {
             branches = tableModel.branches.map { branch ->
                 BranchSummary(
                     name = branch.name,
-                    path = runCatching { tableModel.path.relativize(branch.path).toString() }.getOrDefault(branch.path.toString()),
+                    path = runCatching { tableModel.path.relativize(branch.path).invariantSeparatorsPathString }.getOrDefault(branch.path.toString()),
                     snapshotCount = branch.snapshots.size,
                     latestSnapshotId = branch.snapshots.lastOrNull()?.metadata?.id,
                     schemaCount = branch.schemas.size,
@@ -604,7 +605,7 @@ object PaimonGraphBuilder {
             consumers = tableModel.consumers.map { consumer ->
                 ConsumerSummary(
                     name = consumer.name,
-                    path = runCatching { tableModel.path.relativize(consumer.path).toString() }.getOrDefault(consumer.path.toString()),
+                    path = runCatching { tableModel.path.relativize(consumer.path).invariantSeparatorsPathString }.getOrDefault(consumer.path.toString()),
                     nextSnapshot = consumer.metadata.nextSnapshot,
                     nextSnapshotPresent = consumer.metadata.nextSnapshot?.let { next -> tableModel.snapshots.any { it.metadata.id == next } } ?: false,
                 )

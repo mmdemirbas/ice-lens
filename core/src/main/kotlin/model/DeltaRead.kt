@@ -1,6 +1,7 @@
 package model
 
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * A Delta read, put in the shape the Iceberg read path takes — so the row lookup, the live row
@@ -128,7 +129,7 @@ fun DeltaUnifiedTableModel.readInputAt(version: Long, readUnder: DeltaStructType
         val location = file?.toString()
         // Named by its file and offset where it has one — what a reader can find on disk — rather
         // than by the Z85 string the log records.
-        val name = file?.let { runCatching { path.relativize(it).toString() }.getOrDefault(it.toString()) + "@" + (dv.offset ?: 1) }
+        val name = file?.let { runCatching { path.relativize(it).invariantSeparatorsPathString }.getOrDefault(it.toString()) + "@" + (dv.offset ?: 1) }
             ?: "inline vector on ${add.path.substringAfterLast('/')}"
         deletes += LookupDeleteFile(
             recordedPath = name,

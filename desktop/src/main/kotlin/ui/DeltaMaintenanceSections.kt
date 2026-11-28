@@ -36,6 +36,7 @@ import model.nextCheckpointVersion
 import model.planLogCleanup
 import model.planOptimize
 import model.planVacuum
+import kotlin.io.path.invariantSeparatorsPathString
 
 /** The file list a Delta plan prints before it says how many more there are. */
 private const val MAX_DELTA_PLAN_ROWS = 200
@@ -406,7 +407,7 @@ internal fun DeltaUniFormSection(node: model.GraphNode.TableNode, startRequested
                 if (rows.isNotEmpty()) {
                     WideTable(
                         headers = listOf("Side", "File"),
-                        rows = rows.take(MAX_DELTA_PLAN_ROWS).map { (side, p) -> listOf(side, runCatching { java.nio.file.Paths.get(node.summary.tablePath).toAbsolutePath().normalize().relativize(p).toString() }.getOrNull() ?: p.toString()) },
+                        rows = rows.take(MAX_DELTA_PLAN_ROWS).map { (side, p) -> listOf(side, runCatching { java.nio.file.Paths.get(node.summary.tablePath).toAbsolutePath().normalize().relativize(p).invariantSeparatorsPathString }.getOrNull() ?: p.toString()) },
                         columnWidths = listOf(150.dp, 600.dp),
                         leadCellColors = rows.take(MAX_DELTA_PLAN_ROWS).map { colors.error },
                     )

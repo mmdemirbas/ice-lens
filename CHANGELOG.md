@@ -1579,6 +1579,11 @@ Everything since 1.0.2, in short:
 - Duplicated utility functions across files
 
 ### Fixed
+- **Opening a table no longer leaves directory handles open.** Each open of a Paimon table
+  held four and each open of an Iceberg table one, until the process ran out.
+- **On Windows, a table whose metadata records a path outside it as a URI (`s3://…`) opens**
+  instead of failing on the `:`, and paths inside a table are written with `/` on every system,
+  which the orphan, missing-file and VACUUM verdicts match on.
 - **The build runs on Linux and Windows again.** The dependency lock was written on a Mac and
   listed the macOS builds of Compose's desktop runtime and Skiko's native library, so a build on
   any other system failed on the lock before compiling. The per-system artifacts are left out of
