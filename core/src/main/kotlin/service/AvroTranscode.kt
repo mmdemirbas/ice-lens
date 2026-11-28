@@ -9,6 +9,7 @@ import org.apache.avro.generic.GenericRecord
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.invariantSeparatorsPathString
 
 /**
  * A copy of an Avro file under a codec DuckDB reads, written once per session and handed to
@@ -39,7 +40,9 @@ class AvroTranscodeCache(private val maxBytes: Long) {
         val source = StorageLocation.pathOf(localPath)
         val sourceBytes = runCatching { Files.size(source) }.getOrNull()
         val key = "$localPath|$sourceBytes|${runCatching { Files.getLastModifiedTime(source).toMillis() }.getOrNull()}"
-        val name = localPath.substringAfterLast('/')
+        // The file's name alone: resolved against the cache's directory, a whole path would put
+        // the "copy" on the original. A Windows path has no '/' to cut at.
+        val name = source.fileName.toString()
         // Nothing is written for a file that cannot fit: a copy decompresses to at least the source's size.
         return copies.copyOf(
             key = key,
@@ -53,7 +56,7 @@ class AvroTranscodeCache(private val maxBytes: Long) {
         ) { target ->
             transcode(source, target)
             logger.info("Copied {} under deflate for DuckDB: {} bytes at {}", name, Files.size(target), target)
-        }.toString()
+        }.invariantSeparatorsPathString
     }
 
     private fun transcode(source: Path, target: Path) {
