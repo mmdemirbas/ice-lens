@@ -61,12 +61,12 @@ fun UnifiedTableModel(tablePath: Path): UnifiedTableModel {
     val tableReadErrors = mutableListOf<UnifiedReadError>()
 
     val metadataFiles = runCatching {
-        Files
-            .list(metadataDir)
-            .asSequence()
-            .filter { Files.isRegularFile(it) }
-            .filter { isMetadataFileName(it.fileName.toString()) }
-            .toList()
+        Files.list(metadataDir).use { entries ->
+            entries.asSequence()
+                .filter { Files.isRegularFile(it) }
+                .filter { isMetadataFileName(it.fileName.toString()) }
+                .toList()
+        }
     }.getOrElse { e ->
         tableReadErrors += toError("list-metadata-files", metadataDir, e)
         emptyList()

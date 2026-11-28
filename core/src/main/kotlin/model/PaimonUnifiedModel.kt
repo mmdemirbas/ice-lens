@@ -319,11 +319,12 @@ fun PaimonUnifiedTableModel(tablePath: Path): PaimonUnifiedTableModel {
 private fun listConsumerFiles(consumerDir: Path, errors: MutableList<UnifiedReadError>): List<Path> {
     if (!Files.isDirectory(consumerDir)) return emptyList()
     return runCatching {
-        Files.list(consumerDir)
-            .asSequence()
-            .filter { Files.isRegularFile(it) }
-            .filter { it.fileName.toString().startsWith("consumer-") }
-            .toList()
+        Files.list(consumerDir).use { entries ->
+            entries.asSequence()
+                .filter { Files.isRegularFile(it) }
+                .filter { it.fileName.toString().startsWith("consumer-") }
+                .toList()
+        }
     }.getOrElse { e ->
         errors += toError("list-consumer-files", consumerDir.toString(), e)
         emptyList()
@@ -395,11 +396,12 @@ private fun readPaimonBranch(
 private fun listChangelogFiles(changelogDir: Path, errors: MutableList<UnifiedReadError>): List<Path> {
     if (!Files.isDirectory(changelogDir)) return emptyList()
     return runCatching {
-        Files.list(changelogDir)
-            .asSequence()
-            .filter { Files.isRegularFile(it) }
-            .filter { it.fileName.toString().startsWith("changelog-") }
-            .toList()
+        Files.list(changelogDir).use { entries ->
+            entries.asSequence()
+                .filter { Files.isRegularFile(it) }
+                .filter { it.fileName.toString().startsWith("changelog-") }
+                .toList()
+        }
     }.getOrElse { e ->
         errors += toError("list-changelog-files", changelogDir.toString(), e)
         emptyList()
@@ -410,11 +412,12 @@ private fun listChangelogFiles(changelogDir: Path, errors: MutableList<UnifiedRe
 private fun listBranchDirs(branchDir: Path, errors: MutableList<UnifiedReadError>): List<Path> {
     if (!Files.isDirectory(branchDir)) return emptyList()
     return runCatching {
-        Files.list(branchDir)
-            .asSequence()
-            .filter { Files.isDirectory(it) }
-            .filter { it.fileName.toString().startsWith(BRANCH_DIR_PREFIX) }
-            .toList()
+        Files.list(branchDir).use { entries ->
+            entries.asSequence()
+                .filter { Files.isDirectory(it) }
+                .filter { it.fileName.toString().startsWith(BRANCH_DIR_PREFIX) }
+                .toList()
+        }
     }.getOrElse { e ->
         errors += toError("list-branch-dirs", branchDir.toString(), e)
         emptyList()
@@ -425,11 +428,12 @@ private fun listBranchDirs(branchDir: Path, errors: MutableList<UnifiedReadError
 private fun listTagFiles(tagDir: Path, errors: MutableList<UnifiedReadError>): List<Path> {
     if (!Files.isDirectory(tagDir)) return emptyList()
     return runCatching {
-        Files.list(tagDir)
-            .asSequence()
-            .filter { Files.isRegularFile(it) }
-            .filter { it.fileName.toString().startsWith("tag-") }
-            .toList()
+        Files.list(tagDir).use { entries ->
+            entries.asSequence()
+                .filter { Files.isRegularFile(it) }
+                .filter { it.fileName.toString().startsWith("tag-") }
+                .toList()
+        }
     }.getOrElse { e ->
         errors += toError("list-tag-files", tagDir.toString(), e)
         emptyList()
@@ -438,11 +442,12 @@ private fun listTagFiles(tagDir: Path, errors: MutableList<UnifiedReadError>): L
 
 private fun readSchemas(schemaDir: Path, errors: MutableList<UnifiedReadError>): List<PaimonSchema> {
     val files = runCatching {
-        Files.list(schemaDir)
-            .asSequence()
-            .filter { Files.isRegularFile(it) }
-            .filter { it.fileName.toString().startsWith("schema-") }
-            .toList()
+        Files.list(schemaDir).use { entries ->
+            entries.asSequence()
+                .filter { Files.isRegularFile(it) }
+                .filter { it.fileName.toString().startsWith("schema-") }
+                .toList()
+        }
     }.getOrElse { e ->
         errors += toError("list-schema-files", schemaDir.toString(), e)
         emptyList()
@@ -459,11 +464,12 @@ private fun readSchemas(schemaDir: Path, errors: MutableList<UnifiedReadError>):
 
 private fun listSnapshotFiles(snapshotDir: Path, errors: MutableList<UnifiedReadError>): List<Path> {
     return runCatching {
-        Files.list(snapshotDir)
-            .asSequence()
-            .filter { Files.isRegularFile(it) }
-            .filter { it.fileName.toString().startsWith("snapshot-") }
-            .toList()
+        Files.list(snapshotDir).use { entries ->
+            entries.asSequence()
+                .filter { Files.isRegularFile(it) }
+                .filter { it.fileName.toString().startsWith("snapshot-") }
+                .toList()
+        }
     }.getOrElse { e ->
         errors += toError("list-snapshot-files", snapshotDir.toString(), e)
         emptyList()
