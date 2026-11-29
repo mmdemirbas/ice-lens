@@ -69,7 +69,26 @@ h3 { font-size: 1.15rem; letter-spacing: -0.01em; }
 .top nav a:hover { color: var(--ink); }
 .top nav .gh { display: inline-flex; align-items: center; gap: 0.4rem; }
 .top nav svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
-@media (max-width: 40rem) { .top nav a.hide-sm { display: none; } }
+.brand { min-width: 0; white-space: nowrap; }
+/* The way back to the tools index, before the page's own name. */
+.top .back { flex: none; display: inline-flex; align-items: center; gap: 0.25rem; height: 2.25rem; padding: 0 0.85rem 0 0.6rem; margin-right: -0.5rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font-size: 0.92rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: border-color 0.15s ease, color 0.15s ease; }
+.top .back:hover { color: var(--ink); border-color: var(--accent); }
+.top .back:active { transform: translateY(1px); }
+.top .back svg { width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.top .back .short { display: none; }
+@media (max-width: 52rem) { .top nav a.hide-sm { display: none; } }
+/* A phone's header holds the way back, the name and the source: one line. */
+@media (max-width: 48rem) {
+  .top .wrap { gap: 1rem; }
+  .top nav { gap: 1rem; }
+  .top nav a:not(.gh) { display: none; }
+  .top .back { margin-right: -0.25rem; }
+  .top .back .long { display: none; }
+  .top .back .short { display: inline; }
+  .top nav .gh span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .top nav .gh { min-width: 2.25rem; min-height: 2.25rem; justify-content: center; }
+  .top nav .gh svg { width: 1.35rem; height: 1.35rem; }
+}
 
 /* ── Hero ───────────────────────────────────────────────────────────────── */
 .hero { position: relative; padding: clamp(3rem, 8vw, 6rem) 0 clamp(2rem, 5vw, 3.5rem); overflow: hidden; }
