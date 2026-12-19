@@ -34,7 +34,7 @@ op_deploy_release() {
 	./release.sh "$@"
 }
 
-# >>> ajans runtime 4 >>>
+# >>> ajans runtime 5 >>>
 # Written by `ajans contract sync`; edits here are overwritten. The operations
 # are declared in ajans.toml and implemented above as op_<verb>[_<target>].
 
@@ -265,8 +265,10 @@ END {
 }' "$_ajans_root/ajans.toml"
 }
 
+# Declared operations against defined functions (the awk), then the board's
+# own rules (_ajans_board_check). Both are printed, and either failing fails it.
 _ajans_check() {
-	local declared defined missing extra fn count noun
+	local declared defined missing extra fn count noun failed=0
 	declared="$(_ajans_toml keys)" || return
 	declared="$(printf '%s\n' "$declared" | sort)"
 	defined="$(declare -F | awk '$3 ~ /^op_/ { print $3 }' | sort)"
@@ -276,7 +278,8 @@ _ajans_check() {
 		count="$(printf '%s\n' "$declared" | grep -c .)"
 		if [[ "$count" == 1 ]]; then noun=operation; else noun=operations; fi
 		printf '✓ ajans.toml and ctl agree: %s %s\n' "$count" "$noun"
-		return 0
+	else
+		failed=1
 	fi
 	if [[ -n "$missing" ]]; then
 		while IFS= read -r fn; do printf '✗ declared, no function: %s\n' "$fn" >&2; done <<<"$missing"
@@ -284,7 +287,48 @@ _ajans_check() {
 	if [[ -n "$extra" ]]; then
 		while IFS= read -r fn; do printf '✗ function, not declared: %s\n' "$fn" >&2; done <<<"$extra"
 	fi
-	return 1
+	_ajans_board_check || failed=1
+	return "$failed"
+}
+
+# Whether the board on this Mac takes ajans.toml, by its own reader: every rule
+# beyond the comparison above - fields, values, a two-word key whose verb has
+# no summary - lives in the board and is asked of it, never copied here. It
+# finds the board by the port the board records; with no port, no curl or no
+# answer it says so and does not fail: the awk's result stands.
+_ajans_board_check() {
+	local home="${CLAUDE_HOME:-$HOME/.claude}" port="" reply="" code=""
+	port="$(cat "$home/ajans-port" 2>/dev/null)" || port=""
+	case "$port" in
+	'' | *[!0-9]*)
+		printf '! the board was not asked (no port in %s/ajans-port); its rules were not checked\n' "$home" >&2
+		return 0
+		;;
+	esac
+	if ! command -v curl >/dev/null 2>&1; then
+		printf '! the board was not asked (no curl); its rules were not checked\n' >&2
+		return 0
+	fi
+	reply="$(curl -sS --connect-timeout 2 --max-time 15 -X POST \
+		-H 'content-type: application/toml' \
+		--data-binary "@$_ajans_root/ajans.toml" \
+		-w '\n%{http_code}' "http://127.0.0.1:$port/api/contract/check" 2>/dev/null)" || reply=""
+	code="${reply##*$'\n'}"
+	reply="${reply%$'\n'*}"
+	reply="${reply%$'\n'}"
+	case "$code" in
+	200)
+		printf '%s\n' "$reply"
+		return 0
+		;;
+	422)
+		printf '%s\n' "$reply" >&2
+		return 1
+		;;
+	404) printf '! the board on port %s is older than this check; its rules were not checked\n' "$port" >&2 ;;
+	*) printf '! the board on port %s did not answer; its rules were not checked\n' "$port" >&2 ;;
+	esac
+	return 0
 }
 
 # Credentials an operation declares in ajans.toml (`credentials = [...]`),
