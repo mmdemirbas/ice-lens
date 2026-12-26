@@ -34,7 +34,7 @@ op_deploy_release() {
 	./release.sh "$@"
 }
 
-# >>> ajans runtime 5 >>>
+# >>> ajans runtime 6 >>>
 # Written by `ajans contract sync`; edits here are overwritten. The operations
 # are declared in ajans.toml and implemented above as op_<verb>[_<target>].
 
@@ -259,6 +259,7 @@ END {
 		cut = index(key, " ")
 		head = cut ? substr(key, 1, cut - 1) : key
 		if (mode == "keys") { gsub(/[ .-]/, "_", key); print "op_" key }
+		else if (mode == "summary") { name = key; gsub(/[ .-]/, "_", name); if ("op_" name == verb) print key "\t" SUMMARY[key] }
 		else if (verb != "") { if (head == verb && cut && cut < length(key)) print substr(key, cut + 1) "\t" SUMMARY[key] }
 		else if (!(head in LISTED)) { LISTED[head] = 1; print head "\t" ((head in SEEN) ? SUMMARY[head] : VERBS[head]) }
 	}
@@ -403,6 +404,62 @@ _ajans_give() {
 	done
 }
 
+# Whether a function reads the words it is called with, from its text as bash
+# prints it (`for a; do` comes out as `for a in "$@"`). A $1 meant for an awk
+# program counts as reading: a word is then passed on and ignored, as before,
+# never refused by mistake.
+_ajans_reads() {
+	declare -f "$1" | awk '
+		/\$[@*#1-9]|\$[{][#!]?[@*1-9]|getopts|BASH_ARGV/ || /^[ \t]*(source|[.]|shift)([ ;]|$)/ { found = 1 }
+		END { exit !found }'
+}
+
+# The flags a function compares its words with, one per line; a function it
+# hands all its words to is read too.
+_ajans_flags() {
+	local todo="$1" seen=" " fn word
+	while [[ -n "$todo" ]]; do
+		fn="${todo%% *}"
+		todo="${todo#"$fn"}"
+		todo="${todo# }"
+		case "$seen" in *" $fn "*) continue ;; esac
+		seen="$seen$fn "
+		declare -f "$fn" | awk '
+			function flags(s) {
+				while (match(s, /--?[A-Za-z][A-Za-z0-9-]*/)) { print substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH) }
+			}
+			/^[ \t]*[(]?["\047]?--?[A-Za-z][^ ()]*( [|] [^ ()]+)*[)]$/ { flags($0); next }
+			{
+				rest = $0
+				while (match(rest, / (=|==|!=) ["\047]?--?[A-Za-z][A-Za-z0-9-]*/)) {
+					# Taken first: flags() moves RSTART and RLENGTH.
+					one = substr(rest, RSTART, RLENGTH)
+					rest = substr(rest, RSTART + RLENGTH)
+					flags(one)
+				}
+			}'
+		for word in $(declare -f "$fn" | awk '/"[$]@"/ { gsub(/[^A-Za-z0-9_-]/, " "); print }'); do
+			if declare -F "$word" >/dev/null; then todo="${todo:+$todo }$word"; fi
+		done
+	done | sort -u
+}
+
+# What an operation is and the words it takes, without running it.
+_ajans_help() {
+	local flags
+	_ajans_toml summary "$1" || return
+	if ! _ajans_reads "$1"; then
+		printf 'takes no words\n'
+		return
+	fi
+	flags="$(_ajans_flags "$1")"
+	if [[ -n "$flags" ]]; then
+		printf 'flags: %s\n' "$(printf '%s' "$flags" | tr '\n' ' ')"
+	else
+		printf 'takes words; ctl itself reads no flag here\n'
+	fi
+}
+
 _ajans_main() {
 	case "${1:-}" in
 	'' | --list | -h | --help)
@@ -414,33 +471,54 @@ _ajans_main() {
 		return
 		;;
 	esac
-	if [[ "${2:-}" == --list ]]; then
-		_ajans_toml list "$1"
-		return
-	fi
-	local fn
+	local fn="" key="" word targets
 	if [[ $# -ge 2 ]]; then
 		fn="$(_ajans_fn "$1 $2")"
-		if declare -F "$fn" >/dev/null; then
-			_ajans_give "$1 $2"
-			shift 2
-			"$fn" "$@"
-			return
+		if declare -F "$fn" >/dev/null; then key="$1 $2"; fi
+	fi
+	if [[ -z "$key" ]]; then
+		case "${2:-}" in
+		--list | -h | --help)
+			# A verb's targets are its answer; a verb without any has its own below.
+			targets="$(_ajans_toml list "$1")" || return
+			if [[ -n "$targets" ]]; then
+				if [[ "$2" != --list ]]; then _ajans_toml summary "$(_ajans_fn "$1")"; fi
+				printf '%s\n' "$targets"
+				return
+			fi
+			;;
+		esac
+		fn="$(_ajans_fn "$1")"
+		if declare -F "$fn" >/dev/null; then key="$1"; fi
+	fi
+	if [[ -z "$key" ]]; then
+		# Declared or not, a verb with no targets has none to list.
+		if [[ "${2:-}" == --list ]]; then return 0; fi
+		if declare -F | awk -v p="$fn"_ '$3 ~ "^" p { found = 1 } END { exit !found }'; then
+			printf '✗ %s needs a target: ./ctl %s --list\n' "$1" "$1" >&2
+		else
+			printf '✗ %s: not an operation of this project (./ctl --list)\n' "$*" >&2
 		fi
+		return 64
 	fi
-	fn="$(_ajans_fn "$1")"
-	if declare -F "$fn" >/dev/null; then
-		_ajans_give "$1"
-		shift
-		"$fn" "$@"
-		return
+	shift
+	if [[ "$key" == *' '* ]]; then shift; fi
+	# Asking never runs it. After --, the words are the tool's own.
+	for word in "$@"; do
+		case "$word" in
+		--) break ;;
+		-h | --help | --list)
+			_ajans_help "$fn"
+			return
+			;;
+		esac
+	done
+	if [[ $# -gt 0 ]] && ! _ajans_reads "$fn"; then
+		printf '✗ %s takes no words, and was given: %s\n' "$key" "$*" >&2
+		return 64
 	fi
-	if declare -F | awk -v p="$fn"_ '$3 ~ "^" p { found = 1 } END { exit !found }'; then
-		printf '✗ %s needs a target: ./ctl %s --list\n' "$1" "$1" >&2
-	else
-		printf '✗ %s: not an operation of this project (./ctl --list)\n' "$*" >&2
-	fi
-	return 64
+	_ajans_give "$key"
+	"$fn" "$@"
 }
 
 _ajans_main "$@"
